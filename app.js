@@ -165,7 +165,7 @@
     $('sheet').innerHTML = '<div class="sheet"><b>' + esc(lab(x)) + '</b><div class="ayp">' + esc(Q[p[0] - 1][p[1] - 1]) + '</div><div class="row">' +
       btn('▶ استمع من هنا', 'splay:' + x, 'pri') + btn(isM ? '✓ محفوظة (إلغاء)' : 'حفظتها', 'smem:' + x, isM ? 'gold' : '') +
       btn(bm ? 'شيل العلامة' : 'علامة', 'sbm:' + x) + btn(fv ? '★ شيلها من المفضلة' : '☆ مفضلة', 'sfv:' + x) +
-      btn('نسخ', 'scopy:' + x) + btn('مشاركة', 'sshare:' + x) + '</div>' + btn('إغلاق', 'sclose', '', 'style="width:100%"') + '</div>';
+      btn('نسخ', 'scopy:' + x) + btn('مشاركة', 'sshare:' + x) + btn('التفسير الميسر', 'stafsir:' + x, 'gold', 'style="flex-basis:100%"') + '</div><div id="tf"></div>' + btn('إغلاق', 'sclose', '', 'style="width:100%"') + '</div>';
     $('sheet').classList.add('on');
   }
   function closeSheet() { $('sheet').classList.remove('on'); }
@@ -183,17 +183,19 @@
     save();
   }
 
+  var TF = null;
+  function loadTafsir() { if (TF) return Promise.resolve(TF); return fetch('tafsir.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (j.length !== TOTAL) throw 0; TF = j; return j; }); }
   /* ---------- pages ---------- */
   function srcBlock() {
     return '<div class="src"><p>نص القرآن (الرسم العثماني، رواية حفص عن عاصم) من مشروع <a href="https://tanzil.net" target="_blank" rel="noopener">تنزيل (tanzil.net)</a>، الإصدار ١٫١، منقول بدون أي تعديل. بيانات الأجزاء والأحزاب وصفحات المصحف من نفس المشروع. اتطابق النص مع Quran.com على كل الـ ' + ar(TOTAL) + ' آية.</p>' +
-      '<p>© Tanzil Project، رخصة Creative Commons Attribution 3.0، والتعديل على النص غير مسموح.</p>' +
+      '<p>الأذكار من حصن المسلم وقاعدة Seen-Arabic (MIT)، والتفسير الميسر من مجمع الملك فهد عبر Tanzil (لأغراض غير تجارية)، والمواقيت والقبلة محسوبة فلكيًا على الجهاز.</p><p>© Tanzil Project، رخصة Creative Commons Attribution 3.0، والتعديل على النص غير مسموح.</p>' +
       '<p>الصوت بيتشغل من النت من <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah.com</a> ولا بيتخزّن عندنا. ما اتأكدتش من مطابقة كل تلاوة للنص كلمة كلمة. التطبيق مش بديل عن مصحف مطبوع موثوق ولا عن التلقي من شيخ.</p>' +
       (store ? '' : '<p>تنبيه: المتصفح مش بيسمح بحفظ التقدم هنا.</p>') + '</div>';
   }
   function header() { return '<div class="hd"><h1>القرآن الكريم</h1><div class="s">نور وهدى</div></div>'; }
   function installBox() { return S.installed || !S.installEvt ? '' : '<div class="card"><div class="row">' + btn('ثبّت التطبيق على الموبايل', 'install', 'pri') + '</div></div>'; }
   function pgHome() {
-    var h = header() + installBox(), L = D.last, ls = D.listen;
+    var h = header() + installBox() + '<div class="row">' + btn('بحث في القرآن', 'go:search', 'gold') + btn('علاماتي', 'go:marks', 'gold') + '</div>', L = D.last, ls = D.listen;
     if (L) h += '<div class="card"><div class="sub">كمّل من آخر موضع</div><b>' + esc(lab(L.g)) + '</b><div class="row">' + btn('كمّل القراءة', 'go:' + L.t + '/' + L.n + '/' + L.g, 'pri') + (ls ? btn('كمّل الاستماع', 'resume', 'gold') : '') + '</div></div>';
     h += '<div class="tabs">' + [['s', 'السور'], ['j', 'الأجزاء'], ['h', 'الأحزاب'], ['p', 'الصفحات']].map(function (o) { return btn(o[1], 'tab:' + o[0], S.tab === o[0] ? 'sel' : ''); }).join('') + '</div>';
     if (S.tab === 's') {
@@ -291,24 +293,26 @@
       '<span class="lbl">تكرار الآية</span>' + chips([[1, '١'], [3, '٣'], [5, '٥'], [0, '∞']], s.rep, 'rep') +
       '<span class="lbl">بعد الآية</span>' + chips([[1, 'كمّل للي بعدها'], [0, 'وقّف']], s.auto ? 1 : 0, 'autoset') + '</div>' +
       '<div class="card"><b>نسخة احتياطية</b><div class="sub">تقدمك محفوظ في المتصفح على الموبايل ده بس. تقدر تنزّل نسخة وترجّعها لو غيّرت الموبايل.</div><div class="row">' + btn('نزّل نسخة', 'export', 'gold') + '<label class="btn">رجّع نسخة<input type="file" id="imp" accept="application/json" style="display:none"></label></div></div>' +
-      '<div class="card"><b>جاي في المراحل الجاية</b><div class="sub">الأذكار ومواقيت الصلاة، التفسير من مصادر موثقة، معاني الكلمات، النسخة الإنجليزية، تحميل الصوت للاستماع بدون نت، لوحة إدارة المحتوى.</div></div>' + srcBlock();
+      '<div class="card"><b>جاي في المراحل الجاية</b><div class="sub">معاني الكلمات، تفاسير تانية من مصادر مرخّصة، النسخة الإنجليزية، تحميل الصوت للاستماع بدون نت، لوحة إدارة المحتوى.</div></div>' + srcBlock();
   }
   function render() {
     if (!Q) return;
     var h = location.hash.replace(/^#\/?/, '').split('/'), p = h[0] || '';
     S.route = p; if (p !== 's' && p !== 'j' && p !== 'h' && p !== 'p') S.r = null;
-    closeSheet();
+    closeSheet(); clearTimeout(render.t);
     if (p === 's' || p === 'j' || p === 'h' || p === 'p') {
       var n = +h[1], f = h[2] !== undefined ? +h[2] : undefined;
       if (!(n >= 1 && n <= MAXN[p])) { location.hash = '#/'; return; }
       S.level = S.level; renderReader(p, n, f); if (f === undefined && S.cur >= 0) mark(-1, S.cur);
+    } else if (window.QKX && QKX.routes[p]) {
+      main.innerHTML = QKX.page(p, h); window.scrollTo(0, p === 'az' && h[1] ? 0 : 0); QKX.after(p);
     } else {
       var html = p === 'search' ? pgSearch() : p === 'marks' ? pgMarks() : p === 'memo' ? pgMemo() : p === 'settings' ? pgSettings() : p === 'quiz' ? pgQuiz() : pgHome();
       main.innerHTML = html; window.scrollTo(0, 0);
       if (p === 'search') { var q = $('q'); q.addEventListener('input', function () { sq = q.value; clearTimeout(render.t); render.t = setTimeout(doSearch, 250); }); doSearch(); }
       if (p === 'settings') { var im = $('imp'); if (im) im.addEventListener('change', importFile); }
     }
-    var tab = p === 'search' ? 'search' : p === 'marks' ? 'marks' : (p === 'memo' || p === 'quiz') ? 'memo' : p === 'settings' ? 'settings' : 'home';
+    var tab = window.QKX && QKX.routes[p] ? QKX.nav(p) : (p === 'search' || p === 'marks' || p === 'settings') ? 'more' : (p === 'memo' || p === 'quiz') ? 'memo' : 'home';
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.getAttribute('data-nav') === tab); });
   }
   function softRender() { var y = scrollY; var q = document.activeElement && document.activeElement.id === 'q'; render2(); window.scrollTo(0, y); }
@@ -321,7 +325,7 @@
   function go(h) { location.hash = '#/' + h; }
 
   document.addEventListener('change', function (e) {
-    var t = e.target; if (t.getAttribute && t.getAttribute('data-sel') === 'rec') { D.set.rec = t.value; save(); if (S.cur >= 0) play(S.cur, 1); else renderPlayer(); }
+    var t = e.target; if (window.QKX && t.getAttribute && QKX.change(t)) return; if (t.getAttribute && t.getAttribute('data-sel') === 'rec') { D.set.rec = t.value; save(); if (S.cur >= 0) play(S.cur, 1); else renderPlayer(); }
   });
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -332,6 +336,7 @@
     if (ay && S.r) { var x = +ay.getAttribute('data-g'); if (S.level) { S.shown[x] = !S.shown[x]; refresh(x); } else openSheet(x); return; }
     var el = t.closest && t.closest('[data-a]'); if (!el || el.disabled) return;
     var a = el.getAttribute('data-a'), i = a.indexOf(':'), c = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1), x;
+    if (window.QKX && QKX.click(c, v, el)) return;
     switch (c) {
       case 'home': if (history.length > 1) history.back(); else go(''); return;
       case 'back': if (history.length > 1) history.back(); else go('memo'); return;
@@ -352,6 +357,8 @@
       case 'sfv': x = +v; toggleIn(D.fv, x); save(); refresh(x); openSheet(x); return;
       case 'scopy': copyText(shareText(+v)).then(function (ok) { toast(ok ? 'اتنسخت' : 'مقدرتش أنسخ'); closeSheet(); }); return;
       case 'sshare': x = +v; if (navigator.share) { navigator.share({ text: shareText(x) }).catch(function () {}); } else window.open('https://wa.me/?text=' + encodeURIComponent(shareText(x)), '_blank', 'noopener'); return;
+      case 'stafsir': x = +v; var tb = $('tf'); tb.innerHTML = '<p class="sub">جاري التحميل…</p>';
+        loadTafsir().then(function (T) { tb.innerHTML = '<div class="card" style="max-height:34vh;overflow:auto"><b>التفسير الميسر</b><div style="line-height:1.9;margin-top:6px">' + esc(T[x]) + '</div><div class="sub" style="font-size:11px;margin-top:6px">التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف، عبر tanzil.net. مصدر تفسيري موثوق لكنه مختصر، وهو ليس بديلًا عن كتب التفسير المطوّلة.</div></div>'; tb.scrollIntoView({ block: 'nearest' }); }).catch(function () { tb.innerHTML = '<p class="sub">مقدرتش أحمّل التفسير. اتأكد من النت.</p>'; }); return;
       case 'sclose': closeSheet(); return;
       case 'delbm': toggleIn(D.bm, +v); save(); render(); return;
       case 'delfv': toggleIn(D.fv, +v); save(); render(); return;
@@ -374,6 +381,7 @@
       case 'export': var blob = new Blob([JSON.stringify(D)], { type: 'application/json' }), aa = document.createElement('a'); aa.href = URL.createObjectURL(blob); aa.download = 'quran-kareem-backup.json'; document.body.appendChild(aa); aa.click(); aa.remove(); return;
     }
   });
+  window.QK = { D: D, save: save, ar: ar, esc: esc, btn: btn, chips: chips, toast: toast, render: function () { render(); }, header: header, go: go };
   window.addEventListener('hashchange', render);
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.installEvt = e; if (!S.r) render(); });
   window.addEventListener('appinstalled', function () { S.installed = true; S.installEvt = null; });
